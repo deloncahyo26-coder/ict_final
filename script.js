@@ -1,31 +1,40 @@
-// koneksi ke MQTT via WebSocket
+// koneksi MQTT WebSocket
 const client = mqtt.connect("wss://broker.emqx.io:8084/mqtt");
-
-// topik harus sama dengan ESP32
-const dataTopic = "smart/env/data";
-const cmdTopic = "smart/env/cmd";
 
 client.on("connect", () => {
   console.log("MQTT Connected");
-  client.subscribe(dataTopic);
+
+  // subscribe topic dari ESP32
+  client.subscribe("aquarium/suhu_air");
+  client.subscribe("aquarium/suhu_ruangan");
+  client.subscribe("aquarium/kelembapan");
+  client.subscribe("aquarium/gas");
 });
 
 client.on("message", (topic, message) => {
-  try {
-    const data = JSON.parse(message.toString());
 
-    document.getElementById("temp").innerText = data.temp + " °C";
-    document.getElementById("hum").innerText = data.hum + " %";
-    document.getElementById("gas").innerText = data.gas;
-    document.getElementById("ph").innerText = data.ph;
-    document.getElementById("status").innerText = data.status;
+  const value = message.toString();
 
-  } catch (e) {
-    console.log("Error parsing data", e);
+  console.log(topic + " : " + value);
+
+  // suhu air
+  if (topic === "aquarium/suhu_air") {
+    document.getElementById("temp").innerText = value + " °C";
   }
-});
 
-// fungsi kirim perintah ke ESP32
-function sendCommand(cmd) {
-  client.publish(cmdTopic, cmd);
-}
+  // kelembapan
+  if (topic === "aquarium/kelembapan") {
+    document.getElementById("hum").innerText = value + " %";
+  }
+
+  // gas
+  if (topic === "aquarium/gas") {
+    document.getElementById("gas").innerText = value;
+  }
+
+  // suhu ruangan
+  if (topic === "aquarium/suhu_ruangan") {
+    document.getElementById("roomtemp").innerText = value + " °C";
+  }
+
+});
